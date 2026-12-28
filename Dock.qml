@@ -58,6 +58,57 @@ Item {
     }
   }
 
+  // Index Omarchy's active themed icons (~/.local/state/omarchy/current/icons)
+  // so switched icon sets (e.g. Papercraft) override /usr/share PNGs and bust
+  // Qt's image cache live on icon-set or theme changes.
+  readonly property string currentIconsDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/current/icons"
+  property var localIconIndex: ({})
+  property int localIconRevision: 0
+
+  Process {
+    id: localIconScan
+    command: ["find", "-L", root.currentIconsDir, "-maxdepth", "1", "-type", "f", "(", "-iname", "*.svg", "-o", "-iname", "*.png", ")"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var next = ({})
+        var lines = String(text || "").split("\n")
+        for (var i = 0; i < lines.length; i++) {
+          var path = lines[i].trim()
+          if (!path) continue
+          var base = path.split("/").pop().replace(/\.[^/.]+$/, "")
+          if (base && !Object.prototype.hasOwnProperty.call(next, base)) next[base] = path
+        }
+        root.localIconIndex = next
+        root.localIconRevision += 1
+        localAppLibrary.appsChanged()
+      }
+    }
+  }
+
+  FileView {
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/current/icons.name"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: { reload(); localIconScan.running = true }
+  }
+
+  FileView {
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/current/theme.name"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: { reload(); localIconScan.running = true }
+  }
+
+  // omarchy-theme-set-icons writes icons.revision after redrawing SVGs in place,
+  // avoiding a stale-icon race right after theme or icon-set switches.
+  FileView {
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/current/icons.revision"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: { reload(); localIconScan.running = true }
+  }
+
   QtObject {
     id: localAppLibrary
 
@@ -74,7 +125,7 @@ Item {
       var out = []
       for (var i = 0; i < values.length; i++) {
         var entry = values[i]
-        if (!entry || entry.noDisplay) continue
+        if (!entry || entry.noDisplay || entry.hidden) continue
         if (needle) {
           var hay = (entryName(entry) + " " + String(entry.genericName || "") + " " + String(entry.comment || "") + " " + String(entry.id || "")).toLowerCase()
           if (hay.indexOf(needle) === -1) continue
@@ -88,24 +139,34 @@ Item {
     }
 
     function iconSource(icon) {
+      var rev = root.localIconRevision
+      var index = root.localIconIndex
       var candidates = Array.isArray(icon) ? icon : [icon]
       for (var i = 0; i < candidates.length; i++) {
         var name = String(candidates[i] || "").trim()
         if (!name) continue
-        if (name.indexOf("/") === 0 || name.indexOf("file://") === 0) return name.indexOf("file://") === 0 ? name : Util.fileUrl(name)
+        if (Object.prototype.hasOwnProperty.call(index, name))
+          return Util.fileUrl(index[name]) + "?rev=" + rev
+        if (name.indexOf("/") === 0 || name.indexOf("file://") === 0)
+          return name.indexOf("file://") === 0 ? name : Util.fileUrl(name)
         var resolved = Quickshell.iconPath(name, true)
         if (resolved && resolved.length > 0) return resolved
       }
+      if (Object.prototype.hasOwnProperty.call(index, "application-x-executable"))
+        return Util.fileUrl(index["application-x-executable"]) + "?rev=" + rev
       return Quickshell.iconPath("application-x-executable", true)
     }
 
-    function refreshIcons() {}
+    function refreshIcons() {
+      if (!localIconScan.running) localIconScan.running = true
+    }
     function refreshVersions() {}
     function version(entry) { return "" }
     function dockClickMode(key) { return "" }
 
     function launch(desktopId, name) {
       var id = String(desktopId || "").trim()
+      if (id.slice(-8) === ".desktop") id = id.slice(0, -8)
       if (!id) return
       var entry = DesktopEntries.byId(id)
       if (entry && entry.runInTerminal) {
@@ -520,6 +581,7 @@ Item {
   Component.onCompleted: {
     refresh()
     syncItemModel()
+    if (!root.shell || !root.shell.appLibrary) localIconScan.running = true
     Util.execDetached("omarchy-dock sync-glass")
   }
 

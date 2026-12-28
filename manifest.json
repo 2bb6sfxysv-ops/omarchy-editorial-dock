@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.2bb6sfxysv-ops.editorial-dock",
   "name": "Editorial Dock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "2bb6sfxysv-ops",
   "license": "MIT",
   "description": "Drop-in Omarchy dock and app grid featuring a matte smoked-glass shelf, running-app indicator dots, a rounded 5-column app grid with pill search, and clone-safe config and DesktopEntries support.",

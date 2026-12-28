@@ -246,11 +246,11 @@ Item {
 
       Behavior on opacity {
         id: cardFade
-        NumberAnimation { duration: Style.duration(cardFade.targetValue > 0 ? 180 : 110); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+        NumberAnimation { duration: Style.duration(cardFade.targetValue > 0 ? 170 : 110); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
       }
       Behavior on scale {
         enabled: !Style.reduceMotion
-        NumberAnimation { duration: Style.duration(180); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+        NumberAnimation { duration: Style.duration(170); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
       }
 
       MouseArea {

@@ -519,8 +519,9 @@ PanelWindow {
       id: tuckMotion
       target: body
       property: "tuck"
-      duration: Style.duration(tuckMotion.to > 0 ? 156 : 180)
-      easing.type: Easing.OutCubic
+      duration: Style.duration(tuckMotion.to > 0 ? 170 : 200)
+      easing.type: Easing.Bezier
+      easing.bezierCurve: Style.easeOut
     }
 
     x: window.position === "left" ? -tuck
@@ -665,7 +666,7 @@ PanelWindow {
       scale: appsSlot.hovered ? 1.15 : 1
       transformOrigin: window.popOrigin
 
-      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+      Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
 
       Grid {
         // Snapped to device pixels, so a scaled display can use its half steps.
@@ -798,7 +799,7 @@ PanelWindow {
       scale: appSlot.lifted || appSlot.hovered ? 1.15 : 1
       transformOrigin: window.popOrigin
 
-      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+      Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
     }
 
     // Subtle terracotta pill dot indicating an app has open window(s).
@@ -806,11 +807,11 @@ PanelWindow {
       readonly property bool running: !!appSlot.modelData && !!appSlot.modelData.windows && appSlot.modelData.windows.length > 0
       visible: running
       width: window.vertical ? 3 : 6
-      height: window.vertical ? 6 : 3
+      height: window.vertical ? 8 : 3
       radius: 1.5
       color: Commons.Color.bar.active
       x: window.vertical
-        ? (window.position === "left" ? window.leftInset + 2 : window.slotSize - 5)
+        ? (window.position === "left" ? window.leftInset + 3 : window.slotSize - 6)
         : Math.round(window.leftInset + (window.slotSize - width) / 2)
       y: window.vertical
         ? Math.round(window.topInset + (window.slotSize - height) / 2)
